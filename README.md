@@ -26,10 +26,15 @@
 </p>
 
 <p>
+  <b>简体中文</b> • <a href="README_EN.md">English</a>
+</p>
+
+<p>
   <a href="#-效果预览">效果预览</a> •
   <a href="#-核心特性">核心特性</a> •
   <a href="#-快速安装">快速安装</a> •
   <a href="#-配置与自定义">配置与自定义</a> •
+  <a href="#-更新日志">更新日志</a> •
   <a href="#-技术架构">技术架构</a> •
   <a href="#-从源码编译">从源码编译</a> •
   <a href="#-常见问题">常见问题</a>
@@ -55,16 +60,16 @@
   游戏中 · MH荒野 - 狩猎锁刃龙中(4/4) · 太刀
 ```
 
-| 🎮 游戏内场景 | 💬 Steam 好友列表显示效果 |
-| :--- | :--- |
-| **自由 / 调查任务（显示任务名与类型）** | `MH荒野 - 自由·黑炎的咆哮(2/4) · 太刀` |
-| **活动任务（默认隐藏前缀，直接显示任务名）** | `MH荒野 - 苍蓝星的试炼(1/4) · 虫棍` |
-| **狩猎任务（替换为目标怪物）** | `MH荒野 - 狩猎锁刃龙中(4/4) · 盾斧` |
-| **大地图野外遭遇大型怪物交战** | `MH荒野 - 野外讨伐煌雷龙中(1/4) · 弓` |
-| **在大集会所挂机 / 聚会** | `MH荒野 - 在大集会所闲逛中... · 笛子` |
-| **在各区域大地图探索调查** | `MH荒野 - 在天堑沙原调查中 · 大剑` |
-| **锻炼区域 / 大本营 / 帐篷** | `MH荒野 - 在锻炼区域练招中... · 虫棍` |
-| **标题界面 / 选人 / 读盘中** | `Monster Hunter Wilds` |
+| 🎮 游戏内场景 | 💬 中文版显示效果 (`ZH`) | 🌍 英文版显示效果 (`EN`) |
+| :--- | :--- | :--- |
+| **自由 / 调查任务（显示任务名与类型）** | `MH荒野 - 自由·黑炎的咆哮(2/4) · 太刀` | `MHWilds - Optional: Roar of the Black Flame (2/4) · LS` |
+| **活动任务（默认隐藏前缀，直接显示任务名）** | `MH荒野 - 走出孤独，名为自由(1/4) · 笛子` | `MHWilds - Free from Solitude (1/4) · HH` |
+| **狩猎任务（替换为目标怪物）** | `MH荒野 - 狩猎锁刃龙中(4/4) · 盾斧` | `MHWilds - Hunting Arkveld (4/4) · CB` |
+| **大地图野外遭遇大型怪物交战** | `MH荒野 - 野外讨伐煌雷龙中(1/4) · 弓` | `MHWilds - Hunting Rey Dau (1/4) · Bow` |
+| **在大集会所挂机 / 聚会** | `MH荒野 - 在大集会所闲逛中... · 笛子` | `MHWilds - Chilling in Grand Hub · HH` |
+| **在各区域大地图探索调查** | `MH荒野 - 在天堑沙原调查中 · 大剑` | `MHWilds - Exploring Windward Plains · GS` |
+| **锻炼区域 / 大本营 / 帐篷** | `MH荒野 - 在锻炼区域练招中... · 虫棍` | `MHWilds - Practicing in Training Area · IG` |
+| **标题界面 / 选人 / 读盘中** | `Monster Hunter Wilds` | `Monster Hunter Wilds` |
 
 > [!TIP]
 > Steam 客户端对 `game_extra_info` 存在 **63 个 UTF-8 字节** 长度上限（1 个汉字占 3 字节）。本 Mod 会在 UTF-8 字符边界自动安全截断（绝不产生乱码），并在游戏内 REFramework 菜单中实时显示当前字节占用 `XX / 63`。
@@ -76,6 +81,7 @@
 | 特性 | 说明 |
 | :--- | :--- |
 | 🎯 **完整状态追踪** | 支持主线/自由/调查/实地调查/配信活动/斗技/挑战/支线等全类型任务真实标题、目标怪物、实时队伍人数（`players/maxPlayers`）、主副武器、大集会所（`ST502`）、各大地图探索与大本营、锻炼区域、帐篷、钓鱼、滚木桶、干饭、撸猪等。 |
+| 🌍 **原生中英双语 & 一键切换 (`v1.3.0`)** | 提供独立的 **中文版 (`MHWildsSteamPresence-ZH.zip`)** 与 **英文版 (`MHWildsSteamPresence-EN.zip`)**，共用同一套核心代码；可在游戏内菜单一键切换 `English (EN)` / `中文 (ZH)`，英文版自带纯英文 ImGui 界面、英文状态文案与 14 武器英文简称。 |
 | 🎨 **游戏内全量可视化自定义** | 按 `Insert` 打开 REFramework 菜单即可直接下拉/检索编辑**全部区域地图**、**全部大型怪物**、**全部 14 种武器**以及**各任务类型前缀**（支持留空隐藏前缀，如活动任务默认无前缀直接显示任务名），修改即实时生效并自动保存。 |
 | 🦖 **野外遭遇战识别** | 即使未接任务，在大地图探索时与大型怪物交战也能自动识别并显示正在讨伐的目标怪物。 |
 | 🧩 **零额外 Mod 依赖** | 仅需 [REFramework](https://github.com/praydog/REFramework)，无需安装 `_CatLib` 或 `reframework-d2d`。 |
@@ -194,6 +200,18 @@ MonsterHunterWilds/
 
 ---
 
+## 📝 更新日志
+
+| 版本 | 主要更新内容 |
+| :--- | :--- |
+| **v1.3.0** | 新增原生 **英文版（`MHWildsSteamPresence-EN.zip`）** 与 **中文版（`MHWildsSteamPresence-ZH.zip`）** 双发行包；新增 `Language=en/zh` 配置项与游戏内菜单一键中/英文切换；新增 Nexus Mods 页面联动与英文版 README。 |
+| **v1.2.1** | 修复 Steam 集会在线状态覆写问题：发送 `CMsgClientGamesPlayed` 时自动透传 `lobby_steam_id`（`game_data_blob`）、`game_flags`、`owner_id` 与 `client_os_type`，并默认关闭 `ClearRichPresence`，不影响好友搜索/加入集会。 |
+| **v1.2.0** | 类型安全多路径任务标题提取（完整支持配信活动任务 `STREAM_EVENTQUEST`）；支持任务类型前缀留空隐藏（活动任务默认无前缀直接显示任务名，避免 Steam 屏蔽词 `**`）；统一 INI 路径至 `reframework/data/MHWildsSteamPresence/`。 |
+| **v1.1.0** | 修复大集会所（`ST502`）误识别为锻炼区域的问题；新增游戏内全量可视化自定义面板（全部区域/全部大型怪物/全部 14 种武器）。 |
+| **v1.0.0** | 首个开源版本发布：原生 C++20 Steam IPC 插件 + 零额外依赖 REFramework Lua 脚本 + INI 热重载。 |
+
+---
+
 ## 🏗️ 技术架构
 
 ```mermaid
@@ -228,7 +246,7 @@ flowchart LR
 - Visual Studio 2022 / 2026（含 MSVC x64 C++ 生成工具）或 CMake 3.20+
 
 ```powershell
-# 方式一：一键脚本（自动编译 DLL + 测试工具并生成 dist/MHWildsSteamPresence.zip）
+# 方式一：一键脚本（自动编译 DLL + 测试工具并生成 dist/MHWildsSteamPresence-EN.zip 与 dist/MHWildsSteamPresence-ZH.zip）
 .\scripts\build.ps1
 
 # 方式二：标准 CMake 构建
