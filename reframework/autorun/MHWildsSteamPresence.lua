@@ -44,6 +44,23 @@ local DEFAULT_WEAPON_NAMES_ZH = {
     [13] = "轻弩",
 }
 
+local DEFAULT_WEAPON_FULL_EN = {
+    [0] = "Great Sword",
+    [1] = "Sword & Shield",
+    [2] = "Dual Blades",
+    [3] = "Long Sword",
+    [4] = "Hammer",
+    [5] = "Hunting Horn",
+    [6] = "Lance",
+    [7] = "Gunlance",
+    [8] = "Switch Axe",
+    [9] = "Charge Blade",
+    [10] = "Insect Glaive",
+    [11] = "Bow",
+    [12] = "Heavy Bowgun",
+    [13] = "Light Bowgun",
+}
+
 local DEFAULT_WEAPON_NAMES_EN = {
     [0] = "GS",
     [1] = "SnS",
@@ -70,6 +87,17 @@ local FACILITY_ACTIVITY_ZH = {
     DINING_MENU = "干饭中...",
     BARREL_BOWLING = "滚木桶挑战中...",
     POOGIE_MENU = "撸猪中...",
+}
+
+local FACILITY_ACTIVITY_EN = {
+    TENT = "Preparing in Tent...",
+    TEMPORARY_TENT = "Preparing in Tent...",
+    SIMPLE_TENT = "Preparing in Tent...",
+    TRAINING_COUNTER = "Practicing in Training Area...",
+    OUTDOOR_COOKING = "Cooking a Meal...",
+    DINING_MENU = "Eating a Meal...",
+    BARREL_BOWLING = "Barrel Bowling...",
+    POOGIE_MENU = "Petting Poogie...",
 }
 
 -- ============================================================================
@@ -264,6 +292,8 @@ end
 -- Dynamic Game Catalogs (All Regions/Stages, All Large Monsters, All Weapons)
 -- ============================================================================
 
+local cfg = nil
+
 local stage_catalog = {}
 local stage_catalog_seen = {}
 local stage_catalog_built = false
@@ -294,10 +324,17 @@ local function build_stage_catalog(force)
     stage_catalog_seen = {}
 
     -- Always include common special hubs / virtual locations first
-    ensure_stage_in_catalog("大集会所", "ST502", 502)
-    ensure_stage_in_catalog("锻炼区域", "Training", -1)
-    ensure_stage_in_catalog("帐篷", "Tent", -1)
-    ensure_stage_in_catalog("大本营", "BaseCamp", -1)
+    if cfg and cfg.Language == "en" then
+        ensure_stage_in_catalog("Grand Hub", "ST502", 502)
+        ensure_stage_in_catalog("Training Area", "Training", -1)
+        ensure_stage_in_catalog("Tent", "Tent", -1)
+        ensure_stage_in_catalog("Base Camp", "BaseCamp", -1)
+    else
+        ensure_stage_in_catalog("大集会所", "ST502", 502)
+        ensure_stage_in_catalog("锻炼区域", "Training", -1)
+        ensure_stage_in_catalog("帐篷", "Tent", -1)
+        ensure_stage_in_catalog("大本营", "BaseCamp", -1)
+    end
 
     -- Enumerate all stages from app.FieldDef.STAGE sorted by numeric ID
     local ids = {}
@@ -377,9 +414,13 @@ local function build_weapon_catalog(force)
     if weapon_catalog_built and not force then return end
     weapon_catalog = {}
     local any_localized = false
+    local prefer_en = (cfg and cfg.Language == "en")
     for i = 0, 13 do
-        local wname = get_localized_weapon_name(i) or DEFAULT_WEAPON_NAMES_ZH[i] or DEFAULT_WEAPON_NAMES_EN[i]
-        if wname and wname ~= DEFAULT_WEAPON_NAMES_ZH[i] then
+        local loc_name = get_localized_weapon_name(i)
+        local wname = prefer_en
+            and (DEFAULT_WEAPON_FULL_EN[i] or loc_name or DEFAULT_WEAPON_NAMES_EN[i])
+            or (loc_name or DEFAULT_WEAPON_NAMES_ZH[i] or DEFAULT_WEAPON_NAMES_EN[i])
+        if loc_name and loc_name ~= DEFAULT_WEAPON_NAMES_ZH[i] then
             any_localized = true
         end
         weapon_catalog[#weapon_catalog + 1] = {
@@ -397,8 +438,62 @@ end
 -- Configuration & INI Parser / Saver / Hot-Reload
 -- ============================================================================
 
-local function default_config()
+local function default_config(lang)
+    if lang == "en" then
+        return {
+            Language = "en",
+            Enabled = true,
+            PollMs = 500,
+            ClearRichPresence = false,
+            InQuestFormat = "MHWilds - {quest} ({players}/{maxPlayers})",
+            ReplaceQuestWithTarget = false,
+            ShowQuestType = false,
+            ShowFieldCombat = true,
+            FieldCombatFormat = "MHWilds - Hunting {targets} ({players}/{maxPlayers})",
+            ShowLocation = true,
+            ShowActivity = true,
+            LocationFormat = "MHWilds - {location}",
+            ShowWeapon = true,
+            IdleText = "Monster Hunter Wilds",
+            LocationAlias = {
+                ["Grand Hub"] = "Chilling in Grand Hub",
+                ["ST502"] = "Chilling in Grand Hub",
+                ["Training Area"] = "Practicing in Training Area",
+                ["Tent"] = "Preparing in Tent",
+            },
+            WeaponAlias = {
+                ["Great Sword"] = "GS",
+                ["Sword & Shield"] = "SnS",
+                ["Dual Blades"] = "DB",
+                ["Long Sword"] = "LS",
+                ["Hammer"] = "Hammer",
+                ["Hunting Horn"] = "HH",
+                ["Lance"] = "Lance",
+                ["Gunlance"] = "GL",
+                ["Switch Axe"] = "SA",
+                ["Charge Blade"] = "CB",
+                ["Insect Glaive"] = "IG",
+                ["Bow"] = "Bow",
+                ["Heavy Bowgun"] = "HBG",
+                ["Light Bowgun"] = "LBG",
+            },
+            QuestTypeAlias = {
+                ["Main Quest"] = "Main",
+                ["Optional Quest"] = "Optional",
+                ["Investigation"] = "Inv.",
+                ["Field Survey"] = "Survey",
+                ["Event Quest"] = "",
+                ["Arena Quest"] = "Arena",
+                ["Challenge Quest"] = "Challenge",
+                ["Side Mission"] = "Side",
+                ["Quest"] = "Quest",
+            },
+            MonsterAlias = {},
+            QuestAlias = {},
+        }
+    end
     return {
+        Language = "zh",
         Enabled = true,
         PollMs = 500,
         ClearRichPresence = false,
@@ -456,7 +551,10 @@ local function default_config()
     }
 end
 
-local cfg = default_config()
+cfg = default_config("zh")
+local function is_en()
+    return cfg and cfg.Language == "en"
+end
 local active_ini_path = INI_PATHS[1]
 local last_ini_raw = nil
 
@@ -467,12 +565,29 @@ local function parse_bool(val, fallback)
     return fallback
 end
 
+local function detect_ini_language(raw)
+    for line in (raw .. "\n"):gmatch("([^\r\n]*)\r?\n") do
+        local s = trim(line)
+        local v = s:match("^Language%s*=%s*(.+)$")
+        if v then
+            local lv = trim(v):lower()
+            if lv == "en" or lv == "english" then return "en" end
+            if lv == "zh" or lv == "cn" or lv == "chinese" then return "zh" end
+        end
+    end
+    -- Backward compatibility: if no Language= key, detect by presence of CJK UTF-8 bytes
+    if raw:find("[\228-\233][\128-\191][\128-\191]") then
+        return "zh"
+    end
+    return "en"
+end
+
 local function parse_ini_content(raw)
-    local next_cfg = default_config()
-    -- Reset alias tables before reading explicit sections from file if section exists
     if raw:sub(1, 3) == "\xEF\xBB\xBF" then
         raw = raw:sub(4)
     end
+    local detected_lang = detect_ini_language(raw)
+    local next_cfg = default_config(detected_lang)
     local seen_sections = {}
     local section = ""
     for line in (raw .. "\n"):gmatch("([^\r\n]*)\r?\n") do
@@ -497,7 +612,11 @@ local function parse_ini_content(raw)
                     local v = trim(s:sub(eq + 1))
                     if k ~= "" then
                         if section == "General" then
-                            if k == "Enabled" then next_cfg.Enabled = parse_bool(v, next_cfg.Enabled)
+                            if k == "Language" then
+                                local lv = v:lower()
+                                if lv == "en" or lv == "english" then next_cfg.Language = "en"
+                                elseif lv == "zh" or lv == "cn" or lv == "chinese" then next_cfg.Language = "zh" end
+                            elseif k == "Enabled" then next_cfg.Enabled = parse_bool(v, next_cfg.Enabled)
                             elseif k == "PollMs" then
                                 local n = tonumber(v)
                                 if n then next_cfg.PollMs = math.max(200, math.min(10000, math.floor(n))) end
@@ -570,10 +689,16 @@ end
 
 local function save_config_to_ini()
     local lines = {}
-    lines[#lines + 1] = "; MHWildsSteamPresence — 在 Steam 好友列表显示《怪物猎人：荒野》实时状态"
-    lines[#lines + 1] = "; 支持热重载：修改本文件保存后约 1~2 秒内自动生效，或在游戏内按 Insert 打开 REFramework 菜单编辑"
+    if is_en() then
+        lines[#lines + 1] = "; MHWildsSteamPresence — Real-time Steam Friends Rich Status for Monster Hunter Wilds"
+        lines[#lines + 1] = "; Hot-reload supported: edits apply in ~1-2s, or press Insert in-game to edit via REFramework menu"
+    else
+        lines[#lines + 1] = "; MHWildsSteamPresence — 在 Steam 好友列表显示《怪物猎人：荒野》实时状态"
+        lines[#lines + 1] = "; 支持热重载：修改本文件保存后约 1~2 秒内自动生效，或在游戏内按 Insert 打开 REFramework 菜单编辑"
+    end
     lines[#lines + 1] = ""
     lines[#lines + 1] = "[General]"
+    lines[#lines + 1] = "Language=" .. tostring(cfg.Language or "en")
     lines[#lines + 1] = "Enabled=" .. (cfg.Enabled and "1" or "0")
     lines[#lines + 1] = "PollMs=" .. tostring(math.floor(cfg.PollMs or 500))
     lines[#lines + 1] = "ClearRichPresence=" .. (cfg.ClearRichPresence and "1" or "0")
@@ -604,11 +729,19 @@ local function save_config_to_ini()
         end
     end
 
-    write_section("LocationAlias", "区域原名/枚举 = 自定义显示文字", cfg.LocationAlias, false)
-    write_section("WeaponAlias", "武器原名 = 自定义显示文字", cfg.WeaponAlias, false)
-    write_section("QuestTypeAlias", "任务类型 = 自定义短名（留空则不显示该类型前缀）", cfg.QuestTypeAlias, true)
-    write_section("MonsterAlias", "怪物原名 = 自定义显示文字（例如：锁刃龙 = 锁哥）", cfg.MonsterAlias, false)
-    write_section("QuestAlias", "任务原名 = 自定义显示文字", cfg.QuestAlias, false)
+    if is_en() then
+        write_section("LocationAlias", "Region/Stage name or enum = Custom display text", cfg.LocationAlias, false)
+        write_section("WeaponAlias", "Weapon name = Custom display text", cfg.WeaponAlias, false)
+        write_section("QuestTypeAlias", "Quest type = Custom prefix (leave blank to hide prefix)", cfg.QuestTypeAlias, true)
+        write_section("MonsterAlias", "Monster name = Custom display text (e.g. Arkveld = White Wraith)", cfg.MonsterAlias, false)
+        write_section("QuestAlias", "Quest title = Custom display text", cfg.QuestAlias, false)
+    else
+        write_section("LocationAlias", "区域原名/枚举 = 自定义显示文字", cfg.LocationAlias, false)
+        write_section("WeaponAlias", "武器原名 = 自定义显示文字", cfg.WeaponAlias, false)
+        write_section("QuestTypeAlias", "任务类型 = 自定义短名（留空则不显示该类型前缀）", cfg.QuestTypeAlias, true)
+        write_section("MonsterAlias", "怪物原名 = 自定义显示文字（例如：锁刃龙 = 锁哥）", cfg.MonsterAlias, false)
+        write_section("QuestAlias", "任务原名 = 自定义显示文字", cfg.QuestAlias, false)
+    end
 
     local content = table.concat(lines, "\r\n") .. "\r\n"
     local save_path = CANONICAL_INI_PATH
@@ -654,8 +787,17 @@ local function get_weapon_info(char)
 
     local function resolve_wp(t)
         local raw_name = get_localized_weapon_name(t)
+        local en_full = (type(t) == "number") and DEFAULT_WEAPON_FULL_EN[t] or nil
+        if is_en() then
+            local key = en_full or raw_name
+            if not key then return "", "" end
+            local alias = non_empty(cfg.WeaponAlias[key])
+                or (raw_name and non_empty(cfg.WeaponAlias[raw_name]))
+            return alias or DEFAULT_WEAPON_NAMES_EN[t] or key, key
+        end
         if not raw_name then return "", "" end
         local alias = non_empty(cfg.WeaponAlias[raw_name])
+            or (en_full and non_empty(cfg.WeaponAlias[en_full]))
         return alias or raw_name, raw_name
     end
 
@@ -686,32 +828,35 @@ local function get_session_member_count(session_type)
 end
 
 local function map_mission_type(type_enum_name, is_arena)
-    local raw_label = "任务"
+    local en = is_en()
+    local raw_label = en and "Quest" or "任务"
+    local is_event = false
     if is_arena then
-        raw_label = "斗技大会"
+        raw_label = en and "Arena Quest" or "斗技大会"
     else
         local upper = tostring(type_enum_name or ""):upper()
         if upper:find("EVENT") then
-            raw_label = "活动任务"
+            raw_label = en and "Event Quest" or "活动任务"
+            is_event = true
         elseif upper:find("CHALLENGE") then
-            raw_label = "挑战任务"
+            raw_label = en and "Challenge Quest" or "挑战任务"
         elseif upper:find("MAIN") or upper:find("STORY") then
-            raw_label = "主线任务"
+            raw_label = en and "Main Quest" or "主线任务"
         elseif upper:find("SIDE") then
-            raw_label = "支线任务"
+            raw_label = en and "Side Mission" or "支线任务"
         elseif upper:find("KEEP") or upper:find("INVEST") then
-            raw_label = "调查任务"
+            raw_label = en and "Investigation" or "调查任务"
         elseif upper:find("FIELD") or upper:find("LOCAL") then
-            raw_label = "实地调查"
+            raw_label = en and "Field Survey" or "实地调查"
         elseif upper:find("FREE") or upper:find("OPTIONAL") then
-            raw_label = "自由任务"
+            raw_label = en and "Optional Quest" or "自由任务"
         end
     end
     local alias = cfg.QuestTypeAlias[raw_label]
     if alias ~= nil then
         return trim(alias), raw_label
     end
-    if raw_label == "活动任务" then
+    if is_event then
         return "", raw_label
     end
     return raw_label, raw_label
@@ -1208,30 +1353,35 @@ end
 local function read_facility_activity(char)
     if not cfg.ShowActivity then return nil end
 
+    local en = is_en()
+    local act_table = en and FACILITY_ACTIVITY_EN or FACILITY_ACTIVITY_ZH
     if CAMP_MENU_ID ~= nil then
         local gm = sdk.get_managed_singleton("app.GUIManager")
         local gui = safe_call(gm, "getGUI(app.GUIID.ID)", CAMP_MENU_ID)
         if gui and (safe_call(gui, "get_IsVisible") == true or safe_call(gui, "get_IsOpen") == true) then
             local menu_val = safe_field(gui, "_CurrentMenu")
             local menu_name = FACILITY_TYPES[menu_val]
-            if menu_name and FACILITY_ACTIVITY_ZH[menu_name] then
-                return FACILITY_ACTIVITY_ZH[menu_name]
+            if menu_name and act_table[menu_name] then
+                return act_table[menu_name]
             end
         end
     end
 
     if safe_call(char, "get_IsInTent") == true or safe_call(char, "get_IsInTempTent") == true then
-        return non_empty(cfg.LocationAlias["帐篷"]) or "在帐篷整备中..."
+        return non_empty(cfg.LocationAlias["Tent"])
+            or non_empty(cfg.LocationAlias["帐篷"])
+            or (en and "Preparing in Tent..." or "在帐篷整备中...")
     end
 
     if is_fishing(char) then
-        return "钓鱼中..."
+        return en and "Fishing..." or "钓鱼中..."
     end
 
     return nil
 end
 
 local function read_location_info(char)
+    local en = is_en()
     local mfm = sdk.get_managed_singleton("app.MasterFieldManager")
     local stage_id = safe_call(mfm, "get_CurrentStage")
     local stage_enum = (type(stage_id) == "number" and STAGE_TYPES[stage_id]) or ""
@@ -1262,11 +1412,12 @@ local function read_location_info(char)
     -- 1. Training Area (verified strictly by engine flag or localized training name; NEVER ST502!)
     local lower_stage = stage_full:lower()
     if in_training or stage_full:find("训练") or stage_full:find("锻炼") or lower_stage:find("training") then
-        info.location_key = is_valid_game_label(stage_full) and stage_full or "锻炼区域"
+        info.location_key = is_valid_game_label(stage_full) and stage_full or (en and "Training Area" or "锻炼区域")
         info.location_text = non_empty(cfg.LocationAlias[stage_full])
+            or non_empty(cfg.LocationAlias["Training Area"])
             or non_empty(cfg.LocationAlias["锻炼区域"])
             or non_empty(cfg.LocationAlias["训练场"])
-            or "在锻炼区域练招中..."
+            or (en and "Practicing in Training Area" or "在锻炼区域练招中...")
         return info
     end
 
@@ -1280,11 +1431,12 @@ local function read_location_info(char)
     -- 3. Grand Hub (大集会所 — confirmed stage_id 502 / ST502 in MHWilds!)
     if stage_id == 502 or stage_enum == "ST502" or stage_full:find("大集会") or stage_full:find("集会")
         or lower_stage:find("grand hub") or lower_stage:find("gathering hub") then
-        info.location_key = is_valid_game_label(stage_full) and stage_full or "大集会所"
+        info.location_key = is_valid_game_label(stage_full) and stage_full or (en and "Grand Hub" or "大集会所")
         info.location_text = non_empty(cfg.LocationAlias[stage_full])
+            or non_empty(cfg.LocationAlias["Grand Hub"])
             or non_empty(cfg.LocationAlias["大集会所"])
             or non_empty(cfg.LocationAlias[stage_enum])
-            or "在大集会所闲逛中..."
+            or (en and "Chilling in Grand Hub" or "在大集会所闲逛中...")
         return info
     end
 
@@ -1292,13 +1444,15 @@ local function read_location_info(char)
     if stage_full ~= "" then
         info.location_key = stage_full
         if in_camp then
-            local camp_override = non_empty(cfg.LocationAlias[stage_full .. "·大本营"])
+            local camp_override = non_empty(cfg.LocationAlias[stage_full .. " Base Camp"])
+                or non_empty(cfg.LocationAlias[stage_full .. "·大本营"])
             if camp_override then
                 info.location_text = camp_override
                 return info
             end
         elseif in_village then
-            local vil_override = non_empty(cfg.LocationAlias[stage_full .. "·聚落"])
+            local vil_override = non_empty(cfg.LocationAlias[stage_full .. " Village"])
+                or non_empty(cfg.LocationAlias[stage_full .. "·聚落"])
             if vil_override then
                 info.location_text = vil_override
                 return info
@@ -1312,11 +1466,13 @@ local function read_location_info(char)
         end
 
         if in_camp then
-            info.location_text = non_empty(cfg.LocationAlias["大本营"]) or (stage_full .. "大本营")
+            info.location_text = non_empty(cfg.LocationAlias["Base Camp"])
+                or non_empty(cfg.LocationAlias["大本营"])
+                or (en and (stage_full .. " Base Camp") or (stage_full .. "大本营"))
         elseif in_village then
-            info.location_text = "在" .. stage_full .. "闲逛中"
+            info.location_text = en and ("In " .. stage_full) or ("在" .. stage_full .. "闲逛中")
         else
-            info.location_text = "在" .. stage_full .. "调查中"
+            info.location_text = en and ("Exploring " .. stage_full) or ("在" .. stage_full .. "调查中")
         end
         return info
     end
@@ -1328,12 +1484,14 @@ local function read_location_info(char)
     end
 
     if in_camp then
-        info.location_key = "大本营"
-        info.location_text = non_empty(cfg.LocationAlias["大本营"]) or "在大本营整备中"
+        info.location_key = en and "Base Camp" or "大本营"
+        info.location_text = non_empty(cfg.LocationAlias["Base Camp"])
+            or non_empty(cfg.LocationAlias["大本营"])
+            or (en and "At Base Camp" or "在大本营整备中")
     elseif in_village then
-        info.location_text = "在聚落闲逛中"
+        info.location_text = en and "In Village" or "在聚落闲逛中"
     else
-        info.location_text = "实地调查中"
+        info.location_text = en and "On Field Survey" or "实地调查中"
     end
     return info
 end
@@ -1425,13 +1583,14 @@ local function build_presence_snapshot()
     local link_members = get_session_member_count(SESSION_LINK)
     local out_players = math.max(1, link_members)
 
+    local en = is_en()
     if q then
         snap.mode = "quest"
         snap.players = q.players
         snap.max_players = q.max_players
 
-        local targets_str = table.concat(q.targets, "、")
-        local hunt_str = (#q.targets > 0) and ("狩猎" .. targets_str .. "中") or ""
+        local targets_str = table.concat(q.targets, en and " & " or "、")
+        local hunt_str = (#q.targets > 0) and (en and ("Hunting " .. targets_str) or ("狩猎" .. targets_str .. "中")) or ""
 
         local quest_display = ""
         if cfg.ReplaceQuestWithTarget and hunt_str ~= "" then
@@ -1443,12 +1602,12 @@ local function build_presence_snapshot()
         elseif q.quest_type ~= "" then
             quest_display = q.quest_type_raw
         else
-            quest_display = "任务中"
+            quest_display = en and "In Quest" or "任务中"
         end
 
         if cfg.ShowQuestType and not cfg.InQuestFormat:find("{questType}", 1, true) and q.quest_type ~= "" then
             if not quest_display:find(q.quest_type, 1, true) then
-                quest_display = q.quest_type .. "·" .. quest_display
+                quest_display = q.quest_type .. (en and ": " or "·") .. quest_display
             end
         end
 
@@ -1484,12 +1643,12 @@ local function build_presence_snapshot()
 
         if #field_targets > 0 then
             snap.mode = "field_combat"
-            local targets_str = table.concat(field_targets, "、")
-            local hunt_str = "狩猎" .. targets_str .. "中"
+            local targets_str = table.concat(field_targets, en and " & " or "、")
+            local hunt_str = en and ("Hunting " .. targets_str) or ("狩猎" .. targets_str .. "中")
             local vars = {
                 quest = hunt_str,
                 title = "",
-                questType = "实地调查",
+                questType = en and "Field Survey" or "实地调查",
                 targets = targets_str,
                 hunt = hunt_str,
                 players = snap.players,
@@ -1611,6 +1770,9 @@ local GLYPH_RANGES = {
 }
 
 local function try_push_cjk_font()
+    if is_en() then
+        return false
+    end
     if not cjk_font_checked then
         cjk_font_checked = true
         local ok, sz = pcall(imgui.get_default_font_size)
@@ -1647,6 +1809,7 @@ local function read_plugin_status()
 end
 
 local function L(zh, en)
+    if is_en() then return en end
     return has_cjk_font and zh or en
 end
 
@@ -1735,6 +1898,22 @@ re.on_draw_ui(function()
         c, v = imgui.slider_int(L("刷新间隔 (ms)", "Poll Interval (ms)"), cfg.PollMs, 200, 5000)
         if c then cfg.PollMs = v; changed = true end
 
+        imgui.text(L("界面与模板语言 (Language): ", "Display Language: ") .. (is_en() and "English (en)" or "中文 (zh)"))
+        imgui.same_line()
+        if imgui.button("English (EN)##LangEN") then
+            cfg = default_config("en")
+            stage_catalog_built = false
+            weapon_catalog_built = false
+            changed = true
+        end
+        imgui.same_line()
+        if imgui.button(L("中文 (ZH)##LangZH", "Chinese (ZH)##LangZH")) then
+            cfg = default_config("zh")
+            stage_catalog_built = false
+            weapon_catalog_built = false
+            changed = true
+        end
+
         -- ====================================================================
         -- 1. Custom Locations / Regions Editor
         -- ====================================================================
@@ -1783,7 +1962,8 @@ re.on_draw_ui(function()
                         cfg.LocationAlias[sel.key] = nil
                         changed = true
                     end
-                    local preview_loc = non_empty(cfg.LocationAlias[sel.key]) or ("在" .. sel.key .. "调查中")
+                    local preview_loc = non_empty(cfg.LocationAlias[sel.key])
+                        or (is_en() and ("Exploring " .. sel.key) or ("在" .. sel.key .. "调查中"))
                     imgui.text(L("该区域效果预览: ", "Region Preview: ") .. preview_loc)
                 end
 
@@ -1879,7 +2059,8 @@ re.on_draw_ui(function()
                         changed = true
                     end
                     local disp_name = non_empty(cfg.MonsterAlias[sel.key]) or sel.key
-                    imgui.text(L("讨伐显示预览: ", "Hunt Preview: ") .. "狩猎" .. disp_name .. "中")
+                    local hunt_prev = is_en() and ("Hunting " .. disp_name) or ("狩猎" .. disp_name .. "中")
+                    imgui.text(L("讨伐显示预览: ", "Hunt Preview: ") .. hunt_prev)
                 end
             else
                 imgui.text(L("未找到匹配的怪物，可清空筛选框或点击下方重新扫描。", "No matching monsters found. Clear filter or Rescan."))
@@ -1973,7 +2154,9 @@ re.on_draw_ui(function()
                   "Tip: Leave blank to hide prefix for a quest type (Event Quest is blank by default)."),
                 0xFFCCCCCC
             )
-            local qt_keys = { "主线任务", "自由任务", "调查任务", "实地调查", "活动任务", "斗技大会", "挑战任务", "支线任务", "任务" }
+            local qt_keys = is_en()
+                and { "Main Quest", "Optional Quest", "Investigation", "Field Survey", "Event Quest", "Arena Quest", "Challenge Quest", "Side Mission", "Quest" }
+                or { "主线任务", "自由任务", "调查任务", "实地调查", "活动任务", "斗技大会", "挑战任务", "支线任务", "任务" }
             for i, qk in ipairs(qt_keys) do
                 local cur_val = cfg.QuestTypeAlias[qk] or ""
                 local label_suffix = (cur_val == "") and L(" (已隐藏前缀)", " (Hidden)") or ""
@@ -2002,17 +2185,27 @@ re.on_draw_ui(function()
             c, v = imgui.input_text(L("空闲/标题文字", "IdleText"), cfg.IdleText)
             if c then cfg.IdleText = v; changed = true end
 
-            if imgui.button(L("应用紧凑中文预设", "Compact ZH Preset")) then
-                cfg.InQuestFormat = "MH荒野 - {quest}({players}/{maxPlayers})"
-                cfg.FieldCombatFormat = "MH荒野 - 野外讨伐{targets}中({players}/{maxPlayers})"
-                cfg.LocationFormat = "MH荒野 - {location}"
+            if imgui.button(L("应用紧凑英文预设", "Compact EN Preset")) then
+                cfg.Language = "en"
+                cfg.InQuestFormat = "MHWilds - {quest} ({players}/{maxPlayers})"
+                cfg.FieldCombatFormat = "MHWilds - Hunting {targets} ({players}/{maxPlayers})"
+                cfg.LocationFormat = "MHWilds - {location}"
                 changed = true
             end
             imgui.same_line()
             if imgui.button(L("应用完整英文前缀预设", "Full EN Prefix Preset")) then
-                cfg.InQuestFormat = "Monster Hunter Wilds - {quest}({players}/{maxPlayers})"
-                cfg.FieldCombatFormat = "Monster Hunter Wilds - {targets}({players}/{maxPlayers})"
+                cfg.Language = "en"
+                cfg.InQuestFormat = "Monster Hunter Wilds - {quest} ({players}/{maxPlayers})"
+                cfg.FieldCombatFormat = "Monster Hunter Wilds - Hunting {targets} ({players}/{maxPlayers})"
                 cfg.LocationFormat = "Monster Hunter Wilds - {location}"
+                changed = true
+            end
+            imgui.same_line()
+            if imgui.button(L("应用紧凑中文预设", "Compact ZH Preset")) then
+                cfg.Language = "zh"
+                cfg.InQuestFormat = "MH荒野 - {quest}({players}/{maxPlayers})"
+                cfg.FieldCombatFormat = "MH荒野 - 野外讨伐{targets}中({players}/{maxPlayers})"
+                cfg.LocationFormat = "MH荒野 - {location}"
                 changed = true
             end
             imgui.tree_pop()

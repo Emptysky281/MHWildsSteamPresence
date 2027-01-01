@@ -24,29 +24,41 @@ jobs:
       - name: Build Release
         run: cmake --build build --config Release --target MHWildsSteamPresence test_steam_ipc
 
-      - name: Stage release package
+      - name: Stage release packages (EN + ZH)
         shell: pwsh
         run: |
-          $stage = "dist/stage"
-          New-Item -ItemType Directory -Force -Path "$stage/reframework/plugins" | Out-Null
-          New-Item -ItemType Directory -Force -Path "$stage/reframework/autorun" | Out-Null
-          New-Item -ItemType Directory -Force -Path "$stage/reframework/data/MHWildsSteamPresence" | Out-Null
-          Copy-Item "build/Release/MHWildsSteamPresence.dll" "$stage/reframework/plugins/"
-          Copy-Item "reframework/plugins/MHWildsSteamPresence.ini" "$stage/reframework/data/MHWildsSteamPresence/MHWildsSteamPresence.ini"
-          Copy-Item "reframework/autorun/MHWildsSteamPresence.lua" "$stage/reframework/autorun/"
-          Copy-Item "README.md" "$stage/"
-          Copy-Item "LICENSE" "$stage/"
-          Compress-Archive -Path "$stage/*" -DestinationPath "dist/MHWildsSteamPresence.zip" -Force
+          function Build-Pkg([string]$IniSrc, [string]$ZipOut) {
+            $stage = "dist/stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Force -Path "$stage/reframework/plugins" | Out-Null
+            New-Item -ItemType Directory -Force -Path "$stage/reframework/autorun" | Out-Null
+            New-Item -ItemType Directory -Force -Path "$stage/reframework/data/MHWildsSteamPresence" | Out-Null
+            Copy-Item "build/Release/MHWildsSteamPresence.dll" "$stage/reframework/plugins/"
+            Copy-Item $IniSrc "$stage/reframework/data/MHWildsSteamPresence/MHWildsSteamPresence.ini"
+            Copy-Item "reframework/autorun/MHWildsSteamPresence.lua" "$stage/reframework/autorun/"
+            Copy-Item "README.md" "$stage/"
+            Copy-Item "LICENSE" "$stage/"
+            Compress-Archive -Path "$stage/*" -DestinationPath $ZipOut -Force
+          }
+          Build-Pkg "reframework/plugins/MHWildsSteamPresence.en.ini" "dist/MHWildsSteamPresence-EN.zip"
+          Build-Pkg "reframework/plugins/MHWildsSteamPresence.ini" "dist/MHWildsSteamPresence-ZH.zip"
+          Copy-Item "dist/MHWildsSteamPresence-ZH.zip" "dist/MHWildsSteamPresence.zip" -Force
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: MHWildsSteamPresence-Windows-x64
-          path: dist/MHWildsSteamPresence.zip
+          path: |
+            dist/MHWildsSteamPresence-EN.zip
+            dist/MHWildsSteamPresence-ZH.zip
+            dist/MHWildsSteamPresence.zip
 
       - name: Create GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/MHWildsSteamPresence.zip
+          files: |
+            dist/MHWildsSteamPresence-EN.zip
+            dist/MHWildsSteamPresence-ZH.zip
+            dist/MHWildsSteamPresence.zip
           generate_release_notes: true

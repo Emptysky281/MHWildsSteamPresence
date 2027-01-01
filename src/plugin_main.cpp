@@ -19,7 +19,7 @@ namespace {
 using namespace mhwilds_presence;
 namespace fs = std::filesystem;
 
-constexpr const char* kPluginVersion = "1.2.1";
+constexpr const char* kPluginVersion = "1.3.0";
 constexpr const char* kDefaultGameTitle = "Monster Hunter Wilds";
 
 std::atomic<bool> g_running{false};

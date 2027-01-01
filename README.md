@@ -17,6 +17,9 @@
   </a>
   <img src="https://flat.badgen.net/static/Game/MH%20Wilds%20(2246340)/orange" alt="Monster Hunter Wilds">
   <img src="https://flat.badgen.net/static/Platform/Windows%20x64/0078D6" alt="Windows x64">
+  <a href="https://www.nexusmods.com/monsterhunterwilds/mods/5791">
+    <img src="https://flat.badgen.net/static/Nexus%20Mods/5791/da8e35" alt="Nexus Mods">
+  </a>
   <a href="LICENSE">
     <img src="https://flat.badgen.net/static/License/MIT/green" alt="MIT License">
   </a>
@@ -87,9 +90,12 @@
 - Steam 正版 **Monster Hunter Wilds**（AppID `2246340`）
 - 已安装 [REFramework](https://github.com/praydog/REFramework)（游戏根目录存在 `dinput8.dll`）
 
-### 方法一：直接下载 Release（推荐）
+### 方法一：直接下载 Release / Nexus Mods（推荐）
 
-1. 前往 [**Releases 页面**](https://github.com/Emptysky281/MHWildsSteamPresence/releases/latest) 下载最新的 `MHWildsSteamPresence.zip`。
+1. 前往 [**GitHub Releases**](https://github.com/Emptysky281/MHWildsSteamPresence/releases/latest) 或 [**Nexus Mods**](https://www.nexusmods.com/monsterhunterwilds/mods/5791) 按语言选择下载：
+   - **中文版**：`MHWildsSteamPresence-ZH.zip`（默认中文文案与中文配置）
+   - **English Edition**：`MHWildsSteamPresence-EN.zip`（Pure English status templates, English ImGui UI & English aliases）
+   - *注：两个版本共用同一套程序，随时可在游戏内菜单一键切换 `English (EN)` / `中文 (ZH)` 或在 INI 中修改 `Language=en` / `Language=zh`。*
 2. 将压缩包内的 `reframework` 文件夹直接解压覆盖到游戏根目录（与 `MonsterHunterWilds.exe` 同级）：
 
 ```text
@@ -141,6 +147,7 @@ MonsterHunterWilds/
 
 | 键名 | 默认值 | 说明 |
 | :--- | :--- | :--- |
+| `Language` | `zh` / `en` | 界面与动态状态文案语言（`zh` 中文 / `en` English，支持游戏内菜单一键切换） |
 | `Enabled` | `1` | `1` 启用，`0` 暂停并恢复默认游戏名 |
 | `PollMs` | `500` | 游戏状态轮询间隔（毫秒，范围 `200..10000`） |
 | `ClearRichPresence` | `0` | 默认 `0` 保留游戏原生 Steam Rich Presence（确保好友加入/集会搜索不受影响）；仅在需要强制隐藏游戏自带副行状态时设为 `1` |

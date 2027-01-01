@@ -45,20 +45,26 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "[OK] Built build\MHWildsSteamPresence.dll and build\test_steam_ipc.exe"
 
 if (-not $SkipZip) {
-    $stage = Join-Path $distDir "stage"
-    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-    New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\plugins") | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\autorun") | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\data\MHWildsSteamPresence") | Out-Null
+    function Build-Package([string]$IniSource, [string]$ZipName) {
+        $stage = Join-Path $distDir "stage"
+        if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+        New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\plugins") | Out-Null
+        New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\autorun") | Out-Null
+        New-Item -ItemType Directory -Force -Path (Join-Path $stage "reframework\data\MHWildsSteamPresence") | Out-Null
 
-    Copy-Item (Join-Path $buildDir "MHWildsSteamPresence.dll") (Join-Path $stage "reframework\plugins\")
-    Copy-Item (Join-Path $repoRoot "reframework\plugins\MHWildsSteamPresence.ini") (Join-Path $stage "reframework\data\MHWildsSteamPresence\MHWildsSteamPresence.ini")
-    Copy-Item (Join-Path $repoRoot "reframework\autorun\MHWildsSteamPresence.lua") (Join-Path $stage "reframework\autorun\")
-    Copy-Item (Join-Path $repoRoot "README.md") $stage
-    Copy-Item (Join-Path $repoRoot "LICENSE") $stage
+        Copy-Item (Join-Path $buildDir "MHWildsSteamPresence.dll") (Join-Path $stage "reframework\plugins\")
+        Copy-Item $IniSource (Join-Path $stage "reframework\data\MHWildsSteamPresence\MHWildsSteamPresence.ini")
+        Copy-Item (Join-Path $repoRoot "reframework\autorun\MHWildsSteamPresence.lua") (Join-Path $stage "reframework\autorun\")
+        Copy-Item (Join-Path $repoRoot "README.md") $stage
+        Copy-Item (Join-Path $repoRoot "LICENSE") $stage
 
-    $zipPath = Join-Path $distDir "MHWildsSteamPresence.zip"
-    if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
-    Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -Force
-    Write-Host "[OK] Packaged $zipPath"
+        $zipPath = Join-Path $distDir $ZipName
+        if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+        Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -Force
+        Write-Host "[OK] Packaged $zipPath"
+    }
+
+    Build-Package (Join-Path $repoRoot "reframework\plugins\MHWildsSteamPresence.en.ini") "MHWildsSteamPresence-EN.zip"
+    Build-Package (Join-Path $repoRoot "reframework\plugins\MHWildsSteamPresence.ini") "MHWildsSteamPresence-ZH.zip"
+    Copy-Item (Join-Path $distDir "MHWildsSteamPresence-ZH.zip") (Join-Path $distDir "MHWildsSteamPresence.zip") -Force
 }
